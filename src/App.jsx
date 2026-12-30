@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { categories, gurbaniQuotes, painLocations, seedRequests } from "./data";
 import { describePunjabiVoice, getSpeechPlan } from "./speech";
 import { loadRequests, loadSettings, resetBoard, saveRequests, saveSettings } from "./storage";
@@ -58,21 +58,27 @@ function RequestButton({ request, language, onActivate }) {
 }
 
 function Modal({ title, onClose, children, wide = false }) {
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <dialog
+      ref={dialogRef}
+      className="modal-backdrop"
+      aria-label={title}
+      onCancel={onClose}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <section
         className={`modal ${wide ? "modal-wide" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="modal-header">
@@ -83,7 +89,7 @@ function Modal({ title, onClose, children, wide = false }) {
         </header>
         {children}
       </section>
-    </div>
+    </dialog>
   );
 }
 
